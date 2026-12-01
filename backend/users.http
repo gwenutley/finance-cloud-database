@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:5000
+
+### Get all users
+GET {{baseUrl}}/api/users
+
+### Create a user
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+    "firstName": "Ada",
+    "lastName": "Johnson",
+    "email": "ada.johnson@example.com",
+    "phone": "+1-555-0100"
+}
+
+### Get one user by ID
+GET {{baseUrl}}/api/users/6b0f1ea77bd10aca7da8914e
+
+### Update a user by ID
+PUT {{baseUrl}}/api/users/6b0f1ea77bd10aca7da8914e
+Content-Type: application/json
+
+{
+    "firstName": "Ada",
+    "lastName": "Byron",
+    "email": "ada.johnson@example.com",
+    "phone": "+1-555-0100"
+}
+
+### Delete a user by ID
+DELETE {{baseUrl}}/api/users/6b0f1ea77bd10aca7da8914e
