@@ -4,6 +4,9 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { connectToMongoDB } from './config/db';
 import userRoute from './routes/userRoute';
+import budgetRoute from './routes/budgetRoute';
+import CategoryRoute from './routes/categoryRoute';
+import TransactionRoute from './routes/transactionRoute';
 
 dotenv.config();
 
@@ -21,6 +24,9 @@ app.get('/', (req, res) => {
 
 //routes
 app.use('/api/users', userRoute);
+app.use('/api/budgets', budgetRoute);
+app.use('/api/categories', CategoryRoute);
+app.use('/api/transactions', TransactionRoute);
 
 // Start server after connection to MongoDB
 const startServer = async () => {

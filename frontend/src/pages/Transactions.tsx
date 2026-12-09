@@ -1,0 +1,188 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { addTransaction, getTransactions } from '../services/TransactionService';
+import type { Transaction } from '../types/Transaction';
+import { getBudgets } from '../services/BudgetService';
+import type { Budget } from '../types/Budget';
+import {getCategories } from '../services/CategoryService';
+import type { Category } from '../types/Category';
+
+const userId = '6b104584261804706113a1d1';
+
+function Transactions() {
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [transactionError, setTransactionError] = useState('');
+    //states for the form fields
+    const [showForm, setShowForm] = useState(false);
+    const [description, setDescription] = useState('');
+    const [amount, setAmount] = useState('');
+    const [budgetId, setBudgetId] = useState('');
+    const [categoryId, setCategoryId] = useState('');
+    //state for budgets and categories
+    const [budgets, setBudgets] = useState<Budget[]>([]);
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [formError, setFormError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    
+    useEffect(() => {
+        async function loadTransactions(): Promise<void> {
+            try {
+                const [transactionData, budgetData, categoryData] = await Promise.all([
+                    getTransactions(userId),
+                    getBudgets(userId),
+                    getCategories(userId)
+                ]);
+
+                setTransactions(transactionData);
+                setBudgets(budgetData);
+                setCategories(categoryData);
+            
+            } catch(error) {
+                console.error('Error loading Data', error);
+                setTransactionError('could not load data');
+            } finally {
+                setLoading(false);
+            }
+        }
+        void loadTransactions();
+    }, []);
+
+    const selectedBudget = budgets.find((budget) => budget._id === budgetId);
+    const selectedCategoryIds = new Set(
+        selectedBudget?.allocations.map((allocation) =>
+            typeof allocation.categoryId === 'string'
+                ? allocation.categoryId
+                : allocation.categoryId?._id
+        ).filter((id): id is string => Boolean(id)) ?? []
+    );
+    const availableCategories = categories.filter((category) =>
+        selectedCategoryIds.has(category._id)
+    );
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+        event.preventDefault();
+        setFormError('');
+        setSubmitting(true);
+
+        try {
+            await addTransaction({
+                userId,
+                description: description.trim(),
+                amount: Number(amount),
+                budgetId,
+                categoryId
+            });
+
+            setTransactions(await getTransactions(userId));
+            setDescription('');
+            setAmount('');
+            setBudgetId('');
+            setCategoryId('');
+            setShowForm(false);
+        } catch (error) {
+            console.error('Error adding transaction:', error);
+            setFormError('Could not save transaction. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    //calculate information for the most recent transactions
+    const recentTransactions = [...transactions]
+        .sort((a, b) =>
+            new Date(b.createdAt).getTime()
+            - new Date(a.createdAt).getTime()
+    ).slice(0,10);
+
+    const currencyFormatter = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD'
+    });
+
+    return (
+        <div className="transactions">
+            <div className="transaction-header">
+                <h2>Your Transactions</h2>
+                <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : 'Add Transaction'}</button>
+            </div>
+            {showForm && (
+                <form onSubmit={handleSubmit}>
+                    <label htmlFor="transaction-budget">Budget</label>
+                    <select 
+                        id="transaction-budget"
+                        value={budgetId}
+                        onChange={(e) => {
+                            setBudgetId(e.target.value);
+                            setCategoryId('');
+                        }}
+                        required
+                    >
+                        <option value="">Select a budget</option>
+                        {budgets.map((budget) => (
+                            <option key={budget._id} value={budget._id}>
+                                {budget.month}/{budget.year}
+                            </option>
+                        ))}
+                    </select>
+                    <label htmlFor="transaction-category">Category</label>
+                    <select
+                        id="transaction-category"
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        required
+                    >
+                        <option value="">Select a Category</option>
+                        {availableCategories.map((category) => (
+                            <option key={category._id} value={category._id}>
+                                {category.name}
+                            </option>
+                        ))}
+                    </select>
+                    <label htmlFor="transaction-description">Description</label>
+                    <input
+                        id="transaction-description"
+                        type="text"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        required
+                    />
+                    <label htmlFor="transaction-amount">Amount</label>
+                    <input
+                        id="transaction-amount"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        required
+                    />
+                    {formError && <p role="alert">{formError}</p>}
+                    <button type="submit" disabled={submitting}>
+                        {submitting ? 'Saving...' : 'Save Transaction'}
+                    </button>
+                </form>
+            )}
+            {loading && <p>Loading transactions...</p>}
+            {transactionError && <p role="alert">{transactionError}</p>}
+
+            {!loading && !transactionError && transactions.length === 0 && (
+                <p>No transactions found.</p>
+            )}
+
+            {!loading && !transactionError && transactions.length > 0 && (
+                    <section className="transaction-list">
+                        {recentTransactions.map((transaction)=> (
+                            <div className="transaction-card" key={transaction._id}>
+                                <h3>{transaction.description}</h3>
+                                <p>Amount: {currencyFormatter.format(transaction.amount)}</p>
+                                <p>Date: {new Date(transaction.createdAt).toLocaleDateString()}</p>
+                            </div>
+                        ))}
+                    </section>
+            )}
+
+        </div>
+    );
+}
+
+export default Transactions;

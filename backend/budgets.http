@@ -1,0 +1,82 @@
+@baseUrl = http://localhost:5000
+@userId = 6b104584261804706113a1d1
+@budgetId = 6b1045fa261804706113a1df
+@foodCategoryId = 6b12337a03421507a2aa4d5b
+@rentCategoryId = 6b12338b03421507a2aa4d5c
+@entertainmentCategoryId = 6b1236a303421507a2aa4d60
+@carCategoryId = 6b12339f03421507a2aa4d5d
+
+### List this user's categories to find their _id values
+GET {{baseUrl}}/api/categories/user/{{userId}}
+
+### Get all budgets for a user
+GET {{baseUrl}}/api/budgets/user/{{userId}}
+
+### Create a budget for a user
+POST {{baseUrl}}/api/budgets
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "month": 7,
+    "year": 2024,
+    "plannedIncome": 5500,
+    "plannedExpenses": 4500,
+    "allocations": [
+        {
+            "categoryId": "{{foodCategoryId}}",
+            "categoryName": "Food",
+            "plannedAmount": 600
+        },
+        {
+            "categoryId": "{{rentCategoryId}}",
+            "categoryName": "Rent",
+            "plannedAmount": 1500
+        },
+        {
+            "categoryId": "{{entertainmentCategoryId}}",
+            "categoryName": "Entertainment",
+            "plannedAmount": 500
+        }
+    ]
+}
+
+### Get one budget by ID
+GET {{baseUrl}}/api/budgets/{{budgetId}}
+
+### Update a budget by ID
+PUT {{baseUrl}}/api/budgets/{{budgetId}}
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "month": 6,
+    "year": 2024,
+    "plannedIncome": 5000,
+    "plannedExpenses": 4200,
+    "allocations": [
+        {
+            "categoryId": "{{foodCategoryId}}",
+            "categoryName": "Food",
+            "plannedAmount": 600
+        },
+        {
+            "categoryId": "{{rentCategoryId}}",
+            "categoryName": "Rent",
+            "plannedAmount": 1500
+        },
+        {
+            "categoryId": "{{entertainmentCategoryId}}",
+            "categoryName": "Entertainment",
+            "plannedAmount": 300
+        },
+        {
+            "categoryId": "{{carCategoryId}}",
+            "categoryName": "Car",
+            "plannedAmount": 300
+        }
+    ]
+}
+
+### Delete a budget by ID
+DELETE {{baseUrl}}/api/budgets/{{budgetId}}

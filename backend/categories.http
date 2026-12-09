@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:5000
+@userId = 6b104584261804706113a1d1
+@categoryId = 6b12339f03421507a2aa4d5d
+
+### Get categories for a user
+GET {{baseUrl}}/api/categories/user/{{userId}}
+
+### Create a category for a user
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "name": "entertainment",
+    "description": "money for entertainment"
+}
+
+### Get one category by ID
+GET {{baseUrl}}/api/categories/{{categoryId}}
+
+### Update a category by ID
+PUT {{baseUrl}}/api/categories/{{categoryId}}
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "name": "Car",
+    "description": "Expenses for car and gas"
+}
+
+### Delete a category by ID
+DELETE {{baseUrl}}/api/categories/{{categoryId}}

@@ -1,0 +1,44 @@
+@baseUrl = http://localhost:5000
+@userId = 6b104584261804706113a1d1
+@budgetId = 6b1045fa261804706113a1df
+@categoryId = 6b12338b03421507a2aa4d5c
+@transactionId = 6b12376a03421507a2aa4d6d
+
+### Get all transactions for a user
+GET {{baseUrl}}/api/transactions/user/{{userId}}
+
+### Get transactions for a budget
+GET {{baseUrl}}/api/transactions/budget/{{budgetId}}
+
+### Get transactions for a category
+GET {{baseUrl}}/api/transactions/category/{{categoryId}}
+
+### Create a transaction
+POST {{baseUrl}}/api/transactions
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "budgetId": "{{budgetId}}",
+    "categoryId": "{{categoryId}}",
+    "amount": 1400,
+    "description": "rent"
+}
+
+### Get one transaction by ID
+GET {{baseUrl}}/api/transactions/{{transactionId}}
+
+### Update a transaction by ID
+PUT {{baseUrl}}/api/transactions/{{transactionId}}
+Content-Type: application/json
+
+{
+    "userId": "{{userId}}",
+    "budgetId": "{{budgetId}}",
+    "categoryId": "{{categoryId}}",
+    "amount": 150,
+    "description": "Car fuel"
+}
+
+### Delete a transaction by ID
+DELETE {{baseUrl}}/api/transactions/{{transactionId}}
