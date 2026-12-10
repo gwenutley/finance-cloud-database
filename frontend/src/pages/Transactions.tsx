@@ -1,9 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { addTransaction, getTransactions } from '../services/TransactionService';
+import {
+    addTransaction,
+    deleteTransaction,
+    getTransactions,
+    updateTransaction
+} from '../services/TransactionService';
 import type { Transaction } from '../types/Transaction';
 import { getBudgets } from '../services/BudgetService';
 import type { Budget } from '../types/Budget';
-import {getCategories } from '../services/CategoryService';
+import { getCategories } from '../services/CategoryService';
 import type { Category } from '../types/Category';
 
 const userId = '6b104584261804706113a1d1';
@@ -23,6 +28,12 @@ function Transactions() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [formError, setFormError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    //states for deleting functions
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editingBudgetId, setEditingBudgetId] = useState('');
+    const [editingCategoryId, setEditingCategoryId] = useState('');
+    const [editAmount, setEditAmount] = useState('');
+    const [editDescription, setEditDescription] = useState('');
     
     useEffect(() => {
         async function loadTransactions(): Promise<void> {
@@ -58,6 +69,19 @@ function Transactions() {
     const availableCategories = categories.filter((category) =>
         selectedCategoryIds.has(category._id)
     );
+    const editingBudget = budgets.find(
+        (budget) => budget._id === editingBudgetId
+    );
+    const editingCategoryIds = new Set(
+        editingBudget?.allocations.map((allocation) =>
+            typeof allocation.categoryId === 'string'
+                ? allocation.categoryId
+                : allocation.categoryId?._id
+        ).filter((id): id is string => Boolean(id)) ?? []
+    );
+    const availableEditCategories = categories.filter((category) =>
+        editingCategoryIds.has(category._id)
+    );
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
@@ -87,6 +111,60 @@ function Transactions() {
         }
     }
 
+    //delete function
+    async function handleDelete(id: string): Promise<void> {
+        try {
+            await deleteTransaction(id);
+            setTransactions(await getTransactions(userId));
+        } catch (error) {
+            console.error('Error deleting transaction:', error);
+            setTransactionError('Could not delete the transaction. Please try again.');
+        }
+    }
+    
+    function handleEdit(transaction: Transaction): void {
+        setEditingId(transaction._id);
+        setEditingBudgetId(transaction.budgetId);
+        setEditingCategoryId(transaction.categoryId);
+        setEditAmount(String(transaction.amount));
+        setEditDescription(transaction.description);
+        setFormError('');
+    }
+
+    function handleCancelEdit(): void {
+        setEditingId(null);
+        setEditingBudgetId('');
+        setEditingCategoryId('');
+        setEditAmount('');
+        setEditDescription('');
+        setFormError('');
+    }
+
+    async function handleUpdate(
+        event: FormEvent<HTMLFormElement>,
+        id: string
+    ): Promise<void> {
+        event.preventDefault();
+        setFormError('');
+        setSubmitting(true);
+
+        try {
+            await updateTransaction(id, {
+                budgetId: editingBudgetId,
+                categoryId: editingCategoryId,
+                amount: Number(editAmount),
+                description: editDescription.trim()
+            });
+            setTransactions(await getTransactions(userId));
+            handleCancelEdit();
+        } catch (error) {
+            console.error('Error updating transaction:', error);
+            setFormError('Could not update transaction. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
     //calculate information for the most recent transactions
     const recentTransactions = [...transactions]
         .sort((a, b) =>
@@ -103,7 +181,12 @@ function Transactions() {
         <div className="transactions">
             <div className="transaction-header">
                 <h2>Your Transactions</h2>
-                <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : 'Add Transaction'}</button>
+                <button
+                    type="button"
+                    onClick={() => setShowForm((current) => !current)}
+                >
+                    {showForm ? 'Cancel' : 'Add Transaction'}
+                </button>
             </div>
             {showForm && (
                 <form onSubmit={handleSubmit}>
@@ -170,15 +253,122 @@ function Transactions() {
             )}
 
             {!loading && !transactionError && transactions.length > 0 && (
-                    <section className="transaction-list">
-                        {recentTransactions.map((transaction)=> (
-                            <div className="transaction-card" key={transaction._id}>
-                                <h3>{transaction.description}</h3>
-                                <p>Amount: {currencyFormatter.format(transaction.amount)}</p>
-                                <p>Date: {new Date(transaction.createdAt).toLocaleDateString()}</p>
-                            </div>
-                        ))}
-                    </section>
+                <section className="transaction-list">
+                    {recentTransactions.map((transaction) => (
+                        <article
+                            className="transaction-card"
+                            key={transaction._id}
+                        >
+                            {editingId === transaction._id ? (
+                                <form onSubmit={(event) =>
+                                    void handleUpdate(event, transaction._id)
+                                }>
+                                    <label htmlFor={`edit-budget-${transaction._id}`}>
+                                        Budget
+                                    </label>
+                                    <select
+                                        id={`edit-budget-${transaction._id}`}
+                                        value={editingBudgetId}
+                                        onChange={(event) => {
+                                            setEditingBudgetId(event.target.value);
+                                            setEditingCategoryId('');
+                                        }}
+                                        required
+                                    >
+                                        <option value="">Select a budget</option>
+                                        {budgets.map((budget) => (
+                                            <option key={budget._id} value={budget._id}>
+                                                {budget.month}/{budget.year}
+                                            </option>
+                                        ))}
+                                    </select>
+
+                                    <label htmlFor={`edit-category-${transaction._id}`}>
+                                        Category
+                                    </label>
+                                    <select
+                                        id={`edit-category-${transaction._id}`}
+                                        value={editingCategoryId}
+                                        onChange={(event) =>
+                                            setEditingCategoryId(event.target.value)
+                                        }
+                                        required
+                                    >
+                                        <option value="">Select a category</option>
+                                        {availableEditCategories.map((category) => (
+                                            <option
+                                                key={category._id}
+                                                value={category._id}
+                                            >
+                                                {category.name}
+                                            </option>
+                                        ))}
+                                    </select>
+
+                                    <label htmlFor={`edit-description-${transaction._id}`}>
+                                        Description
+                                    </label>
+                                    <input
+                                        id={`edit-description-${transaction._id}`}
+                                        type="text"
+                                        value={editDescription}
+                                        onChange={(event) =>
+                                            setEditDescription(event.target.value)
+                                        }
+                                        required
+                                    />
+
+                                    <label htmlFor={`edit-amount-${transaction._id}`}>
+                                        Amount
+                                    </label>
+                                    <input
+                                        id={`edit-amount-${transaction._id}`}
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        value={editAmount}
+                                        onChange={(event) =>
+                                            setEditAmount(event.target.value)
+                                        }
+                                        required
+                                    />
+
+                                    {formError && <p role="alert">{formError}</p>}
+                                    <button type="submit" disabled={submitting}>
+                                        {submitting ? 'Updating...' : 'Update Transaction'}
+                                    </button>
+                                    <button type="button" onClick={handleCancelEdit}>
+                                        Cancel
+                                    </button>
+                                </form>
+                            ) : (
+                                <>
+                                    <h3>{transaction.description}</h3>
+                                    <p>
+                                        Amount:{' '}
+                                        {currencyFormatter.format(transaction.amount)}
+                                    </p>
+                                    <p>
+                                        Date:{' '}
+                                        {new Date(transaction.createdAt).toLocaleDateString()}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEdit(transaction)}
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleDelete(transaction._id)}
+                                    >
+                                        Delete
+                                    </button>
+                                </>
+                            )}
+                        </article>
+                    ))}
+                </section>
             )}
 
         </div>

@@ -237,3 +237,49 @@ nav button.active {
   align-items: center;
   margin-bottom: 25px;
 }
+
+/* Form Styles*/
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  margin: 15px auto;
+  background: var(--oneColor);
+  border-radius: 10px;
+  max-width: 500px;
+}
+
+form label {
+  font-weight: 600;
+}
+
+form input,
+form select {
+  padding: 10px;
+  border: 1px solid var(--threeColor);
+  border-radius: 5px;
+  font-size: 15px;
+}
+
+/*buttons*/
+button {
+  padding: 9px 15px;
+  border: none;
+  border-radius: 5px;
+  background: var(--threeColor);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:hover {
+  background: var(--twoColor);
+}
+
+/* Space between card buttons */
+.budget-card button,
+.transaction-card button,
+.category-card button {
+    margin: 5px;
+}

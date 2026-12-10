@@ -6,7 +6,7 @@ export async function getCategories(userId: string): Promise<Category[]> {
     );
 
     if (!response.ok) {
-        throw new Error("Failed to fetch categories");
+        throw new Error('Failed to fetch categories');
     }
 
     const data: Category[] = await response.json();
@@ -36,18 +36,18 @@ export async function addCategory(category: NewCategory): Promise<Category> {
     return data;
 }
 
-//delete category
+// Delete a category.
 export async function deleteCategory(id: string): Promise<void> {
     const response = await fetch(`http://localhost:5000/api/categories/${id}`, {
         method: 'DELETE'
     });
 
-    if(!response.ok) {
+    if (!response.ok) {
         throw new Error('Failed to delete category');
     }
 }
 
-//update category
+// Update a category.
 type UpdatedCategory = Pick<
     Category,
     'name' | 'description'
@@ -57,7 +57,7 @@ export async function updateCategory(id: string, category: UpdatedCategory): Pro
     const response = await fetch(`http://localhost:5000/api/categories/${id}`, {
         method: 'PUT',
         headers: {
-            'Content-type': 'application/json'
+            'Content-Type': 'application/json'
         },
         body: JSON.stringify(category)
     });
